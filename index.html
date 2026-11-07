@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lignes de Paille | Marqueterie Bijoux</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -344,8 +345,9 @@
             </button>
             <div class="text-center space-y-4">
                 <h3 class="font-serif text-xl font-bold text-brand-darkbrown">Accès Administration</h3>
-                <p class="text-xs text-brand-taupe">Saisissez votre mot de passe administrateur.</p>
+                <p class="text-xs text-brand-taupe">Saisissez votre e-mail et votre mot de passe administrateur.</p>
                 <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+                    <input type="email" id="admin-email" placeholder="E-mail" required class="w-full px-4 py-2.5 rounded-xl border border-brand-gold/20 text-xs text-center focus:ring-2 focus:ring-brand-gold outline-none">
                     <input type="password" id="admin-pass" placeholder="Mot de passe" required class="w-full px-4 py-2.5 rounded-xl border border-brand-gold/20 text-xs text-center focus:ring-2 focus:ring-brand-gold outline-none">
                     <button type="submit" class="w-full py-2.5 bg-brand-darkbrown hover:bg-brand-brown text-white text-xs font-semibold rounded-xl transition">Se connecter</button>
                 </form>
@@ -362,7 +364,7 @@
                     <h3 class="font-serif text-2xl font-bold text-brand-darkbrown">Tableau de bord Administrateur</h3>
                     <p class="text-xs text-brand-taupe">Gestion du catalogue de bijoux et abonnés newsletter</p>
                 </div>
-                <button onclick="closeModal('admin-panel-modal')" class="px-4 py-2 bg-brand-gold/10 text-brand-darkbrown text-xs font-semibold rounded-full hover:bg-brand-gold/20 transition">Quitter l'Admin</button>
+                <button onclick="logoutAdmin()" class="px-4 py-2 bg-brand-gold/10 text-brand-darkbrown text-xs font-semibold rounded-full hover:bg-brand-gold/20 transition">Quitter l'Admin</button>
             </div>
 
             <!-- Tabs Admin -->
@@ -550,20 +552,49 @@
             }
         ];
 
-        let products = JSON.parse(localStorage.getItem('ldp_products')) || defaultProducts;
-        let crmList = JSON.parse(localStorage.getItem('ldp_crm')) || ["contact@exemple.fr"];
+        // ===== CONNEXION SUPABASE : renseigner les deux valeurs ci-dessous =====
+        // Supabase > Project Settings > API (ou Data API) : "Project URL" et clé "anon public"
+        const SUPABASE_URL ="https://jpgzvrfljrvmbojyfaro.supabase.co";
+        const SUPABASE_ANON_KEY ="sb_publishable_IaqGdz4KdP1SHV5BVkXHuA_V_eIXZc5";
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let products = [];
+        let crmList = [];
         let cart = [];
         let activeCategory = 'all';
 
-        document.addEventListener('DOMContentLoaded', () => {
-            renderProducts();
+        document.addEventListener('DOMContentLoaded', async () => {
             updateCartBadge();
+            await loadProducts();
         });
 
-        function saveState() {
-            localStorage.setItem('ldp_products', JSON.stringify(products));
-            localStorage.setItem('ldp_crm', JSON.stringify(crmList));
+        // Lecture des fiches dans la table "products"
+        async function loadProducts() {
+            const { data, error } = await db.from('products').select('*');
+            if (error) {
+                console.error('Erreur de lecture des fiches :', error);
+                products = [];
+            } else {
+                products = (data || []).map(p => ({
+                    ...p,
+                    id: String(p.id),
+                    images: Array.isArray(p.images) && p.images.length ? p.images : [defaultProducts[0].images[0]]
+                }));
+                // ordre de création (identifiants croissants)
+                products.sort((a, b) => Number(a.id) - Number(b.id));
+            }
+            renderProducts();
         }
+
+        // Lecture des abonnés newsletter (réservée à l'admin connecté)
+        async function loadCRM() {
+            const { data, error } = await db.from('newsletter').select('*').order('created_at', { ascending: false });
+            if (error) { console.error('Erreur de lecture newsletter :', error); crmList = []; }
+            else { crmList = data || []; }
+        }
+
+        // Conservée pour compatibilité : les données ne sont plus stockées dans le navigateur
+        function saveState() {}
 
         function filterCategory(cat) {
             activeCategory = cat;
@@ -789,10 +820,12 @@
         function handleNewsletterSubmit(e) {
             e.preventDefault();
             const emailInput = document.getElementById('newsletter-email');
-            const email = emailInput.value.trim();
-            if (email && !crmList.includes(email)) {
-                crmList.push(email);
-                saveState();
+            const email = emailInput.value.trim().toLowerCase();
+            if (email) {
+                db.from('newsletter').insert({ email }).then(({ error }) => {
+                    // 23505 = adresse déjà inscrite : on ignore
+                    if (error && error.code !== '23505') console.error('Erreur inscription newsletter :', error);
+                });
             }
             emailInput.value = '';
             document.getElementById('newsletter-feedback').classList.remove('hidden');
@@ -801,19 +834,31 @@
             }, 4000);
         }
 
-        function handleAdminLogin(e) {
+        async function handleAdminLogin(e) {
             e.preventDefault();
-            const pass = document.getElementById('admin-pass').value;
-            if (pass === 'admin123') {
-                closeModal('admin-login-modal');
-                renderAdminPanel();
-                openModal('admin-panel-modal');
-            } else {
+            const email = document.getElementById('admin-email').value.trim();
+            const password = document.getElementById('admin-pass').value;
+            const { error } = await db.auth.signInWithPassword({ email, password });
+            if (error) {
                 document.getElementById('admin-login-error').classList.remove('hidden');
+                return;
             }
+            document.getElementById('admin-login-error').classList.add('hidden');
+            document.getElementById('admin-pass').value = '';
+            closeModal('admin-login-modal');
+            await renderAdminPanel();
+            openModal('admin-panel-modal');
         }
 
-        function renderAdminPanel() {
+        async function logoutAdmin() {
+            await db.auth.signOut();
+            crmList = [];
+            closeModal('admin-panel-modal');
+        }
+
+        async function renderAdminPanel() {
+            await loadProducts();
+            await loadCRM();
             renderAdminProductsTable();
             renderAdminCRMTable();
         }
@@ -853,12 +898,12 @@
         function renderAdminCRMTable() {
             const body = document.getElementById('admin-crm-table-body');
             document.getElementById('crm-count').innerText = crmList.length;
-            body.innerHTML = crmList.map(email => `
+            body.innerHTML = crmList.map(row => `
                 <tr>
-                    <td class="p-3 font-medium text-brand-darkbrown">${email}</td>
-                    <td class="p-3 text-brand-taupe">${new Date().toLocaleDateString('fr-FR')}</td>
+                    <td class="p-3 font-medium text-brand-darkbrown">${row.email}</td>
+                    <td class="p-3 text-brand-taupe">${row.created_at ? new Date(row.created_at).toLocaleDateString('fr-FR') : ''}</td>
                     <td class="p-3 text-right">
-                        <button onclick="deleteCRMEmail('${email}')" class="text-red-500 hover:underline">Retirer</button>
+                        <button onclick="deleteCRMEmail('${row.email}')" class="text-red-500 hover:underline">Retirer</button>
                     </td>
                 </tr>
             `).join('');
@@ -914,36 +959,42 @@
                 images: imagesArray
             };
 
-            if (id) {
-                const idx = products.findIndex(p => p.id === id);
-                products[idx] = productData;
-            } else {
-                products.push(productData);
-            }
-
-            saveState();
-            renderProducts();
-            renderAdminProductsTable();
-            closeModal('edit-product-modal');
+            db.from('products').upsert(productData).then(async ({ error }) => {
+                if (error) {
+                    console.error('Erreur enregistrement fiche :', error);
+                    alert("La fiche n'a pas pu être enregistrée : " + error.message);
+                    return;
+                }
+                await loadProducts();
+                renderAdminProductsTable();
+                closeModal('edit-product-modal');
+            });
         }
 
         function deleteProduct(id) {
             if (confirm("Voulez-vous vraiment supprimer cette fiche bijou ?")) {
-                products = products.filter(p => p.id !== id);
-                saveState();
-                renderProducts();
-                renderAdminProductsTable();
+                db.from('products').delete().eq('id', id).then(async ({ error }) => {
+                    if (error) {
+                        console.error('Erreur suppression fiche :', error);
+                        alert("La fiche n'a pas pu être supprimée : " + error.message);
+                        return;
+                    }
+                    await loadProducts();
+                    renderAdminProductsTable();
+                });
             }
         }
 
         function deleteCRMEmail(email) {
-            crmList = crmList.filter(e => e !== email);
-            saveState();
-            renderAdminCRMTable();
+            db.from('newsletter').delete().eq('email', email).then(async ({ error }) => {
+                if (error) { alert("Suppression impossible : " + error.message); return; }
+                await loadCRM();
+                renderAdminCRMTable();
+            });
         }
 
         function exportCRMCSV() {
-            const csvContent = "data:text/csv;charset=utf-8,Email\n" + crmList.join("\n");
+            const csvContent = "data:text/csv;charset=utf-8,Email;Date inscription\n" + crmList.map(r => r.email + ";" + (r.created_at || '').slice(0, 10)).join("\n");
             const encodedUri = encodeURI(csvContent);
             const link = document.createElement("a");
             link.setAttribute("href", encodedUri);
