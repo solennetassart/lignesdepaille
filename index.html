@@ -275,21 +275,38 @@
             </div>
 
             <div class="p-6 border-t border-brand-gold/15 bg-white space-y-4">
-                <div class="bg-brand-gold/10 p-4 rounded-xl border border-brand-gold/20 text-xs text-brand-darkbrown">
-                    <p class="font-semibold text-brand-gold mb-1">Mode de règlement :</p>
-                    <p>Merci de me contacter pour le règlement, un lien vous sera envoyé avec le montant de votre commande.</p>
+                <div class="space-y-2">
+                    <p class="text-xs font-semibold text-brand-darkbrown">Livraison (3 à 5 jours ouvrés)</p>
+                    <label class="flex items-center justify-between gap-3 bg-white px-4 py-2.5 rounded-xl border border-brand-gold/20 text-xs cursor-pointer">
+                        <span class="flex items-center gap-2"><input type="radio" name="shipping-mode" value="relais" checked onchange="renderCart()" class="accent-[#8B6F47]"> Point relais ou locker</span>
+                        <span id="ship-price-relais" class="font-semibold text-brand-darkbrown"></span>
+                    </label>
+                    <label class="flex items-center justify-between gap-3 bg-white px-4 py-2.5 rounded-xl border border-brand-gold/20 text-xs cursor-pointer">
+                        <span class="flex items-center gap-2"><input type="radio" name="shipping-mode" value="domicile" onchange="renderCart()" class="accent-[#8B6F47]"> Livraison à domicile</span>
+                        <span id="ship-price-domicile" class="font-semibold text-brand-darkbrown"></span>
+                    </label>
                 </div>
-                
-                <div class="flex items-center justify-between text-base font-bold text-brand-darkbrown pt-2">
-                    <span>Total de la commande :</span>
+
+                <div class="space-y-1 text-xs text-brand-brown pt-1">
+                    <div class="flex justify-between"><span>Articles</span><span id="cart-subtotal">0,00 €</span></div>
+                    <div class="flex justify-between"><span>Livraison <span id="cart-weight" class="text-brand-taupe"></span></span><span id="cart-shipping">0,00 €</span></div>
+                </div>
+                <div class="flex items-center justify-between text-base font-bold text-brand-darkbrown pt-1 border-t border-brand-gold/15">
+                    <span>Total TTC :</span>
                     <span id="cart-total-price" class="text-brand-gold font-serif text-xl">0 €</span>
+                </div>
+
+                <div class="bg-brand-gold/10 p-4 rounded-xl border border-brand-gold/20 text-xs text-brand-darkbrown">
+                    <p class="font-semibold text-brand-gold mb-1">Règlement :</p>
+                    <p>Envoyez votre commande avec le bouton ci-dessous. Je vérifie la disponibilité des articles puis je vous envoie par e-mail un lien de paiement sécurisé du montant total, livraison comprise. L'expédition part dès réception du règlement.</p>
                 </div>
 
                 <form onsubmit="handleCartCheckout(event)" class="space-y-3 pt-2">
                     <input type="text" id="order-name" required placeholder="Votre nom complet" class="w-full px-4 py-2.5 rounded-xl border border-brand-gold/20 text-xs focus:ring-2 focus:ring-brand-gold outline-none">
                     <input type="email" id="order-email" required placeholder="Votre adresse e-mail (obligatoire)" class="w-full px-4 py-2.5 rounded-xl border border-brand-gold/20 text-xs focus:ring-2 focus:ring-brand-gold outline-none">
                     <input type="tel" id="order-phone" required placeholder="Votre numéro de téléphone" class="w-full px-4 py-2.5 rounded-xl border border-brand-gold/20 text-xs focus:ring-2 focus:ring-brand-gold outline-none">
-                    <textarea id="order-address" required placeholder="Votre adresse de livraison complète" rows="2" class="w-full px-4 py-2 rounded-xl border border-brand-gold/20 text-xs focus:ring-2 focus:ring-brand-gold outline-none"></textarea>
+                    <input type="text" id="order-relay" placeholder="Point relais souhaité (nom ou adresse, ou votre code postal et je vous en propose un)" class="w-full px-4 py-2.5 rounded-xl border border-brand-gold/20 text-xs focus:ring-2 focus:ring-brand-gold outline-none">
+                    <textarea id="order-address" required placeholder="Votre adresse complète" rows="2" class="w-full px-4 py-2 rounded-xl border border-brand-gold/20 text-xs focus:ring-2 focus:ring-brand-gold outline-none"></textarea>
                     
                     <button type="submit" class="w-full py-3.5 bg-brand-gold hover:bg-brand-brown text-white font-semibold text-xs uppercase tracking-wider rounded-xl transition shadow-md flex items-center justify-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
@@ -346,7 +363,7 @@
                     </div>
                     <div>
                         <h4 class="font-bold text-brand-darkbrown text-sm">2. Expédition & Livraison</h4>
-                        <p>Les frais de livraison vous seront communiqués à la validation de la commande en fonction du nombre d'articles.</p>
+                        <p>Les frais de livraison sont calculés automatiquement dans le panier, selon le poids du colis et le mode choisi : point relais ou locker, ou livraison à domicile. Le délai moyen est de 3 à 5 jours ouvrés après l'expédition.</p>
                     </div>
                     <div>
                         <h4 class="font-bold text-brand-darkbrown text-sm">3. Retours & Échanges</h4>
@@ -501,6 +518,11 @@
                 <div>
                     <label class="block text-xs font-semibold text-brand-brown mb-1">Matériaux & Dimensions</label>
                     <input type="text" id="edit-materials" placeholder="Paille de seigle, Laiton doré à l'or fin..." class="w-full px-3 py-2 rounded-xl border border-brand-gold/20 text-xs focus:ring-2 focus:ring-brand-gold outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-brand-brown mb-1">Poids de l'article en grammes (pour les frais de livraison)</label>
+                    <input type="number" min="0" step="1" id="edit-weight" placeholder="ex : 10 pour un ballotin de paille" class="w-full px-3 py-2 rounded-xl border border-brand-gold/20 text-xs focus:ring-2 focus:ring-brand-gold outline-none">
                 </div>
 
                 <div>
@@ -842,9 +864,57 @@
             document.getElementById('cart-badge').innerText = totalItems;
         }
 
+        // ===== LIVRAISON : grille tarifaire TTC (poids maximum en grammes) =====
+        const SHIPPING_RATES = [
+            { max: 250,   relais: 4.15,  domicile: 4.99 },
+            { max: 500,   relais: 4.15,  domicile: 7.49 },
+            { max: 1000,  relais: 5.99,  domicile: 9.49 },
+            { max: 2000,  relais: 7.99,  domicile: 10.99 },
+            { max: 3000,  relais: 7.99,  domicile: 16.39 },
+            { max: 4000,  relais: 9.99,  domicile: 16.39 },
+            { max: 5000,  relais: 15.99, domicile: 16.39 },
+            { max: 7000,  relais: 15.99, domicile: 24.99 },
+            { max: 10000, relais: 15.99, domicile: 24.99 },
+            { max: 15000, relais: 25.99, domicile: 31.49 },
+            { max: 25000, relais: 25.99, domicile: 42.99 }
+        ];
+        // Poids de l'emballage ajouté à chaque colis (à ajuster)
+        const PACKAGING_WEIGHT_G = 100;
+        // Poids utilisé quand une fiche n'a pas de poids renseigné (à ajuster)
+        const DEFAULT_WEIGHT_G = { paille: 10, default: 50 };
+
+        function itemWeight(item) {
+            const w = Number(item.weight_g);
+            return w > 0 ? w : (DEFAULT_WEIGHT_G[item.category] ?? DEFAULT_WEIGHT_G.default);
+        }
+        function cartWeight() {
+            if (cart.length === 0) return 0;
+            return cart.reduce((acc, item) => acc + itemWeight(item) * item.qty, 0) + PACKAGING_WEIGHT_G;
+        }
+        function shippingCost(weightG, mode) {
+            const rate = SHIPPING_RATES.find(r => weightG <= r.max);
+            return rate ? rate[mode] : null; // null = au-delà de 25 kg, sur devis
+        }
+        function shippingMode() {
+            const el = document.querySelector('input[name="shipping-mode"]:checked');
+            return el ? el.value : 'relais';
+        }
+        const euro = v => v.toFixed(2).replace('.', ',') + ' €';
+
         function renderCart() {
             const container = document.getElementById('cart-items-container');
             const totalEl = document.getElementById('cart-total-price');
+
+            // Prix de livraison affichés à côté de chaque option + champ point relais
+            const weight = cartWeight();
+            ['relais', 'domicile'].forEach(m => {
+                const c = shippingCost(weight, m);
+                document.getElementById(`ship-price-${m}`).innerText = cart.length === 0 ? '' : (c === null ? 'Sur devis' : euro(c));
+            });
+            const isRelais = shippingMode() === 'relais';
+            const relayInput = document.getElementById('order-relay');
+            relayInput.classList.toggle('hidden', !isRelais);
+            relayInput.required = isRelais;
 
             if (cart.length === 0) {
                 container.innerHTML = `
@@ -854,6 +924,9 @@
                     </div>
                 `;
                 totalEl.innerText = "0 €";
+                document.getElementById('cart-subtotal').innerText = euro(0);
+                document.getElementById('cart-shipping').innerText = euro(0);
+                document.getElementById('cart-weight').innerText = '';
                 return;
             }
 
@@ -878,7 +951,11 @@
                 `;
             }).join('');
 
-            totalEl.innerText = `${total.toFixed(2)} €`;
+            const ship = shippingCost(weight, shippingMode());
+            document.getElementById('cart-subtotal').innerText = euro(total);
+            document.getElementById('cart-weight').innerText = `(colis estimé ${(weight / 1000).toLocaleString('fr-FR')} kg)`;
+            document.getElementById('cart-shipping').innerText = ship === null ? 'Sur devis' : euro(ship);
+            totalEl.innerText = ship === null ? `${euro(total)} + livraison` : euro(total + ship);
         }
 
         function openCart() {
@@ -899,13 +976,21 @@
             const address = document.getElementById('order-address').value;
 
             let total = cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            const mode = shippingMode();
+            const weight = cartWeight();
+            const ship = shippingCost(weight, mode);
+            const relay = document.getElementById('order-relay').value;
             
-            let emailBody = `Bonjour Lignes de Paille,\n\nJe souhaite passer commande des bijoux suivants :\n\n`;
+            let emailBody = `Bonjour Lignes de Paille,\n\nJe souhaite passer commande des articles suivants :\n\n`;
             cart.forEach(item => {
-                emailBody += `- ${item.title} (x${item.qty}) : ${item.price * item.qty} €\n`;
+                emailBody += `- ${item.title} (x${item.qty}) : ${euro(item.price * item.qty)}\n`;
             });
-            emailBody += `\nTotal de la commande : ${total.toFixed(2)} €\n\n`;
-            emailBody += `Coordonnées pour la livraison :\nNom : ${name}\nE-mail : ${email}\nTéléphone : ${phone}\nAdresse : ${address}\n\n`;
+            emailBody += `\nArticles : ${euro(total)}\n`;
+            emailBody += `Livraison ${mode === 'relais' ? 'en point relais / locker' : 'à domicile'} (colis estimé ${(weight / 1000).toLocaleString('fr-FR')} kg) : ${ship === null ? 'sur devis' : euro(ship)}\n`;
+            emailBody += `Total TTC : ${ship === null ? euro(total) + ' + livraison sur devis' : euro(total + ship)}\n\n`;
+            emailBody += `Coordonnées :\nNom : ${name}\nE-mail : ${email}\nTéléphone : ${phone}\nAdresse : ${address}\n`;
+            if (mode === 'relais') emailBody += `Point relais souhaité : ${relay}\n`;
+            emailBody += `\n`;
             emailBody += `Merci de m'envoyer le lien pour effectuer le règlement.\n`;
 
             const mailtoUrl = `mailto:lignesdepaille@gmail.com?subject=${encodeURIComponent("Nouvelle Commande Lignes de Paille - " + name)}&body=${encodeURIComponent(emailBody)}`;
@@ -1015,6 +1100,8 @@
             document.getElementById('edit-subcategory-wrap').classList.toggle('hidden', cat !== 'accessoire');
             const mat = document.getElementById('edit-materials');
             if (cat === 'paille' && !mat.value) mat.value = 'Ballotin de 10 g, environ 10 brins. Paille de seigle.';
+            const w = document.getElementById('edit-weight');
+            if (cat === 'paille' && !w.value) w.value = 10;
         }
 
         async function toggleStock(id) {
@@ -1058,6 +1145,7 @@
                 document.getElementById('edit-image-urls').value = product.images.join(', ');
                 document.getElementById('edit-out-of-stock').checked = !!product.out_of_stock;
                 document.getElementById('edit-sold').checked = !!product.sold;
+                document.getElementById('edit-weight').value = product.weight_g ?? '';
                 document.getElementById('edit-subcategory').value = product.subcategory || '';
                 onEditCategoryChange();
             } else {
@@ -1072,6 +1160,7 @@
                 document.getElementById('edit-image-urls').value = '';
                 document.getElementById('edit-out-of-stock').checked = false;
                 document.getElementById('edit-sold').checked = false;
+                document.getElementById('edit-weight').value = '';
                 document.getElementById('edit-subcategory').value = '';
                 onEditCategoryChange();
             }
@@ -1102,6 +1191,7 @@
                 images: imagesArray,
                 out_of_stock: document.getElementById('edit-out-of-stock').checked,
                 sold: document.getElementById('edit-sold').checked,
+                weight_g: document.getElementById('edit-weight').value === '' ? null : parseInt(document.getElementById('edit-weight').value, 10),
                 subcategory: document.getElementById('edit-category').value === 'accessoire'
                     ? (document.getElementById('edit-subcategory').value || null)
                     : null
